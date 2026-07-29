@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NASA Astronomy Picture of the Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080c14;
+      --surface: #0e1420;
+      --surface2: #141b2a;
+      --border: rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.18);
+      --text: #e8edf5;
+      --text-muted: #7a8499;
+      --text-dim: #4a5568;
+      --accent: #4f8ef7;
+      --accent-glow: rgba(79,142,247,0.25);
+      --gold: #f0b429;
+      --gold-glow: rgba(240,180,41,0.2);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* Stars background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 75% 8%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 42% 65%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 88% 45%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 5% 55%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 95% 78%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 5%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 22% 42%, rgba(255,255,255,0.3) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8,12,20,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #4f8ef7, #7c3aed);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .header-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      padding: 7px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      background: var(--surface2);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    /* Main layout */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Date Controls */
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .date-controls h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .date-controls h1 span {
+      background: linear-gradient(90deg, #4f8ef7, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="date"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      color-scheme: dark;
+    }
+
+    input[type="date"]:hover, input[type="date"]:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface2);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .btn.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.btn-primary:hover {
+      background: #3a7af0;
+      border-color: #3a7af0;
+      color: #fff;
+    }
+
+    .btn.btn-gold {
+      border-color: rgba(240,180,41,0.4);
+      color: var(--gold);
+    }
+
+    .btn.btn-gold:hover {
+      background: var(--gold-glow);
+      border-color: var(--gold);
+    }
+
+    .btn.btn-gold.favorited {
+      background: var(--gold-glow);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Card */
+    .apod-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .apod-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .media-container {
+      width: 100%;
+      background: #000;
+      position: relative;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .apod-image {
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-in;
+      transition: opacity 0.4s;
+    }
+
+    .apod-image.loading { opacity: 0; }
+
+    .apod-video {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border: none;
+    }
+
+    .copyright-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      color: rgba(255,255,255,0.7);
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      pointer-events: none;
+    }
+
+    /* Card body */
+    .card-body {
+      padding: 28px 32px 32px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .meta-date {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .meta-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .card-explanation {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      max-width: 72ch;
+    }
+
+    .card-explanation.clamped {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .read-more-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 0;
+      margin-top: 4px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* Skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface2) 25%, rgba(255,255,255,0.05) 50%, var(--surface2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skeleton-media {
+      width: 100%;
+      height: 420px;
+    }
+
+    .skeleton-body {
+      padding: 28px 32px 32px;
+    }
+
+    .skeleton-line {
+      height: 14px;
+      margin-bottom: 10px;
+    }
+
+    /* Error state */
+    .error-card {
+      background: var(--surface);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius);
+      padding: 40px;
+      text-align: center;
+    }
+
+    .error-icon { font-size: 3rem; margin-bottom: 16px; }
+    .error-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #f87171;
+    }
+    .error-msg { font-size: 0.9rem; color: var(--text-muted); max-width: 40ch; margin: 0 auto 20px; }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0,0,0,0.92);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 95vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 1.2rem;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+    /* Favorites view */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .favs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .fav-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .fav-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+
+    .fav-thumb {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      background: var(--surface2);
+      display: block;
+    }
+
+    .fav-thumb-placeholder {
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: linear-gradient(135deg, #1a2035, #0e1420);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+    }
+
+    .fav-info {
+      padding: 14px 16px 16px;
+    }
+
+    .fav-date {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .fav-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .fav-remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.7);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .fav-card:hover .fav-remove { opacity: 1; }
+    .fav-remove:hover { color: #f87171; border-color: rgba(248,113,113,0.4); }
+
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon { font-size: 4rem; margin-bottom: 16px; opacity: 0.5; }
+    .empty-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text-dim);
+    }
+    .empty-msg { font-size: 0.875rem; max-width: 36ch; margin: 0 auto; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      color: var(--text);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      animation: slideIn 0.3s ease, fadeOut 0.4s ease 2.6s forwards;
+      max-width: 300px;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateX(10px); }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .card-body { padding: 20px; }
+      .card-title { font-size: 1.3rem; }
+      .date-controls h1 { font-size: 1.2rem; }
+      .controls-row { width: 100%; justify-content: flex-end; }
+      input[type="date"] { flex: 1; }
+      header { padding: 0 16px; }
+      main { padding: 24px 16px 60px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo" onclick="return false;">
+      <div class="logo-icon">🔭</div>
+      <span>APOD</span>
+    </a>
+    <nav class="header-nav">
+      <button class="nav-btn active" id="btn-today" onclick="switchView('today')">Today</button>
+      <button class="nav-btn" id="btn-favorites" onclick="switchView('favorites')">Favorites</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- Today / Browse view -->
+  <div class="view active" id="view-today">
+    <div class="date-controls">
+      <h1>Astronomy Picture of the <span>Day</span></h1>
+      <div class="controls-row">
+        <button class="btn" onclick="navigate(-1)" title="Previous day">← Prev</button>
+        <input type="date" id="date-picker" onchange="loadDate(this.value)" />
+        <button class="btn" onclick="navigate(1)" id="next-btn" title="Next day">Next →</button>
+        <button class="btn" onclick="loadToday()" title="Jump to today">Today</button>
+        <button class="btn" onclick="randomDate()" title="Random date">🎲</button>
+      </div>
+    </div>
+
+    <div id="apod-content"></div>
+  </div>
+
+  <!-- Favorites view -->
+  <div class="view" id="view-favorites">
+    <div class="section-header">
+      <h2 class="section-title">⭐ Saved Favorites</h2>
+    </div>
+    <div class="favs-grid" id="favs-grid"></div>
+  </div>
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="" />
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+  const MIN_DATE = '1995-06-16'; // First APOD
+  let currentDate = todayStr();
+  let currentData = null;
+  let descExpanded = false;
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  }
+
+  function switchView(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`view-${view}`).classList.add('active');
+    document.getElementById(`btn-${view}`).classList.add('active');
+    if (view === 'favorites') loadFavorites();
+  }
+
+  function setDatePicker(date) {
+    const picker = document.getElementById('date-picker');
+    picker.value = date;
+    picker.max = todayStr();
+    picker.min = MIN_DATE;
+    const nextBtn = document.getElementById('next-btn');
+    nextBtn.disabled = date >= todayStr();
+    nextBtn.style.opacity = date >= todayStr() ? '0.4' : '1';
+  }
+
+  function navigate(delta) {
+    const d = new Date(currentDate + 'T12:00:00');
+    d.setDate(d.getDate() + delta);
+    const newDate = d.toISOString().split('T')[0];
+    if (newDate < MIN_DATE || newDate > todayStr()) return;
+    loadDate(newDate);
+  }
+
+  function loadToday() { loadDate(todayStr()); }
+
+  function randomDate() {
+    const start = new Date(MIN_DATE).getTime();
+    const end = new Date(todayStr()).getTime();
+    const rand = new Date(start + Math.random() * (end - start));
+    loadDate(rand.toISOString().split('T')[0]);
+  }
+
+  function loadDate(date) {
+    currentDate = date;
+    setDatePicker(date);
+    descExpanded = false;
+    renderSkeleton();
+    fetch(`/api/apod?date=${date}`)
+      .then(r => r.json())
+      .then(data => { currentData = data; renderAPOD(data); })
+      .catch(() => renderError('Network error — please try again.'));
+  }
+
+  function renderSkeleton() {
+    document.getElementById('apod-content').innerHTML = `
+      <div class="apod-card">
+        <div class="skeleton skeleton-media"></div>
+        <div class="skeleton-body">
+          <div class="skeleton skeleton-line" style="width:30%"></div>
+          <div class="skeleton skeleton-line" style="width:65%; height:24px; margin-bottom:16px"></div>
+          <div class="skeleton skeleton-line" style="width:100%"></div>
+          <div class="skeleton skeleton-line" style="width:95%"></div>
+          <div class="skeleton skeleton-line" style="width:80%"></div>
+        </div>
+      </div>`;
+  }
+
+  async function renderAPOD(data) {
+    if (data.error) { renderError(data.error.message || JSON.stringify(data.error)); return; }
+    if (data.code && data.code !== 200) { renderError(data.msg || 'Unexpected response from NASA.'); return; }
+
+    const favs = await fetch('/api/favorites').then(r => r.json()).catch(() => []);
+    const isFav = favs.some(f => f.date === data.date);
+
+    const mediaHTML = data.media_type === 'video'
+      ? `<iframe class="apod-video" src="${escHtml(data.url)}" title="${escHtml(data.title)}" allowfullscreen></iframe>`
+      : `<img class="apod-image loading" id="apod-img" src="${escHtml(data.hdurl || data.url)}" alt="${escHtml(data.title)}" onclick="openLightbox(this.src, this.alt)" />`;
+
+    const copyright = data.copyright
+      ? `<span class="copyright-badge">© ${escHtml(data.copyright.trim())}</span>` : '';
+
+    const tag = data.media_type === 'video' ? '<span class="meta-tag">Video</span>' : '';
+
+    const formattedDate = new Date(data.date + 'T12:00:00').toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    document.getElementById('apod-content').innerHTML = `
+      <div class="apod-card">
+        <div class="media-container">
+          ${mediaHTML}
+          ${copyright}
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="meta-date">${escHtml(formattedDate)}</span>
+            ${tag}
+          </div>
+          <h2 class="card-title">${escHtml(data.title)}</h2>
+          <p class="card-explanation clamped" id="card-exp">${escHtml(data.explanation)}</p>
+          <button class="read-more-btn" id="read-more-btn" onclick="toggleDesc()">Read more ↓</button>
+          <div class="card-actions">
+            <button class="btn btn-gold ${isFav ? 'favorited' : ''}" id="fav-btn" onclick="toggleFavorite()">
+              ${isFav ? '★ Saved' : '☆ Save'}
+            </button>
+            ${data.media_type !== 'video' ? `<button class="btn" onclick="openLightbox('${escHtml(data.hdurl || data.url)}','${escHtml(data.title)}')">⤢ Full size</button>` : ''}
+            <a class="btn" href="${escHtml(data.url)}" target="_blank" rel="noopener noreferrer">↗ Open original</a>
+          </div>
+        </div>
+      </div>`;
+
+    // Lazy-load image
+    const img = document.getElementById('apod-img');
+    if (img) {
+      img.addEventListener('load', () => img.classList.remove('loading'));
+    }
+  }
+
+  function renderError(msg) {
+    document.getElementById('apod-content').innerHTML = `
+      <div class="error-card">
+        <div class="error-icon">🚀</div>
+        <div class="error-title">Houston, we have a problem</div>
+        <p class="error-msg">${escHtml(msg)}</p>
+        <button class="btn btn-primary" onclick="loadDate(currentDate)">Try again</button>
+      </div>`;
+  }
+
+  function toggleDesc() {
+    descExpanded = !descExpanded;
+    const el = document.getElementById('card-exp');
+    const btn = document.getElementById('read-more-btn');
+    if (el) el.classList.toggle('clamped', !descExpanded);
+    if (btn) btn.textContent = descExpanded ? 'Read less ↑' : 'Read more ↓';
+  }
+
+  async function toggleFavorite() {
+    if (!currentData) return;
+    const btn = document.getElementById('fav-btn');
+    const isFav = btn.classList.contains('favorited');
+    if (isFav) {
+      await fetch(`/api/favorites/${currentData.date}`, { method: 'DELETE' });
+      btn.classList.remove('favorited');
+      btn.textContent = '☆ Save';
+      toast('Removed from favorites');
+    } else {
+      await fetch('/api/favorites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: currentData.date,
+          title: currentData.title,
+          url: currentData.thumbnail_url || currentData.url,
+          media_type: currentData.media_type
+        })
+      });
+      btn.classList.add('favorited');
+      btn.textContent = '★ Saved';
+      toast('Saved to favorites ★');
+    }
+  }
+
+  async function loadFavorites() {
+    const grid = document.getElementById('favs-grid');
+    grid.innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">Loading…</p>';
+    const favs = await fetch('/api/favorites').then(r => r.json()).catch(() => []);
+    if (!favs.length) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">⭐</div>
+          <div class="empty-title">No favorites yet</div>
+          <p class="empty-msg">Browse pictures and tap "Save" to collect your favorites here.</p>
+        </div>`;
+      return;
+    }
+    grid.innerHTML = favs.map(f => `
+      <div class="fav-card" onclick="goToFav('${f.date}')">
+        ${f.media_type === 'video'
+          ? `<div class="fav-thumb-placeholder">📹</div>`
+          : `<img class="fav-thumb" src="${escHtml(f.url)}" alt="${escHtml(f.title)}" loading="lazy" />`}
+        <button class="fav-remove" title="Remove" onclick="event.stopPropagation(); removeFav('${f.date}', this)">✕</button>
+        <div class="fav-info">
+          <div class="fav-date">${escHtml(f.date)}</div>
+          <div class="fav-title">${escHtml(f.title)}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function goToFav(date) {
+    switchView('today');
+    loadDate(date);
+  }
+
+  async function removeFav(date, btn) {
+    await fetch(`/api/favorites/${date}`, { method: 'DELETE' });
+    btn.closest('.fav-card').remove();
+    toast('Removed from favorites');
+    const grid = document.getElementById('favs-grid');
+    if (!grid.querySelector('.fav-card')) loadFavorites();
+  }
+
+  function openLightbox(src, alt) {
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox-img').alt = alt;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft' && document.getElementById('view-today').classList.contains('active')) navigate(-1);
+    if (e.key === 'ArrowRight' && document.getElementById('view-today').classList.contains('active')) navigate(1);
+  });
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 3100);
+  }
+
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Init
+  loadDate(todayStr());
+</script>
+</body>
+</html>
